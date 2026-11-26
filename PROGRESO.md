@@ -363,6 +363,7 @@ Roadmap: 7 fases (0–6). Cada fase termina en una puerta.
 - El cartel de cada ruta se pone junto a su caseta, y delante de su puerta no se coloca a nadie (ahí aparece el jugador al volver).
 - `tools/v2_check.ts` y `tools/playtest_v2.cjs` saben que en las casetas de costado se sale al lado de la puerta, no debajo.
 - Las casetas van pegadas al borde del mapa, con la mitad del edificio fuera de cámara y árboles a los dos lados; la calle muere en su puerta. Ya no ocupan sitio en las bandas de edificios, así que los solares vuelven a su tamaño.
+- Pueblo Plaqueta, el pueblo inicial, sale directo a la Ruta 1 (opción `directo` en su configuración): sin caseta, como antes. Quedan 13 casetas.
 
 ## Siguiente tarea
 Pendiente del GDD: Modo Torneo y mochila bloqueada en Difícil, objetos equipados, variocolor y RandomLocke. Posibles mejoras: más diálogos y misiones secundarias, mejorar la calidad de los sprites (Microos diseñados por especie, retratos limpios, pasos), música y efectos.

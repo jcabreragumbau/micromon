@@ -74,6 +74,8 @@ interface Cfg {
   estanque?: boolean;
   /** Alto de la banda de arriba (para edificios altos como la Torre Prión). */
   banda1?: number;
+  /** Sin caseta: el camino sale directo del pueblo (Pueblo Plaqueta, el pueblo inicial). */
+  directo?: boolean;
 }
 
 /** Datos de la V1 que se conservan: edificios con interior, PNJ, carteles, objetos y disparadores. */
@@ -112,9 +114,9 @@ function construir(id: string, c: Cfg): MapDef {
   // salidas: a las rutas se sale por una caseta (el camino muere en su puerta); el resto, por el borde
   const sal = c.salidas;
   const casetas: Caseta[] = [];
-  const conCaseta = (destino: string | undefined, lado: Lado) => !!destino && /^ruta-\d+$/.test(destino) && lado !== "s";
+  const conCaseta = (destino: string | undefined, lado: Lado) => !c.directo && !!destino && /^ruta-\d+$/.test(destino) && lado !== "s";
   if (sal.n) {
-    if (conCaseta(sal.n, "n")) { b.fill(cx, 6, 3, calle1 - 3, "p"); casetas.push(ponerCaseta(b, sal.n, "n", cx + 1, 5)); }
+    if (conCaseta(sal.n, "n")) { b.fill(cx, 7, 3, calle1 - 4, "p"); casetas.push(ponerCaseta(b, sal.n, "n", cx + 1, 6)); }
     else { b.fill(cx, 0, 3, calle1 + 3, "p"); b.warp({ x: cx, y: 0, w: 3, to: sal.n, tx: 0, ty: 0, dir: 1 }); }
   }
   if (sal.s) { b.fill(cx, ultima, 3, H - ultima, "p"); b.warp({ x: cx, y: H - 1, w: 3, to: sal.s, tx: 0, ty: 0, dir: 0 }); }
@@ -356,7 +358,7 @@ function cercaHierba(def: MapDef, x0: number, y0: number, libre: (x: number, y: 
 }
 
 const CIUDADES: Record<string, Cfg> = {
-  "pueblo-plaqueta": { w: 40, h: 24, pueblo: true, salidas: { n: "ruta-1" }, casas: 2, urbanos: ["v2_kiosco", "v2_tienda_toldo"], estanque: true },
+  "pueblo-plaqueta": { w: 34, h: 24, pueblo: true, directo: true, salidas: { n: "ruta-1" }, casas: 2, urbanos: ["v2_kiosco", "v2_tienda_toldo"], estanque: true },
   "ciudad-viral": { w: 48, h: 38, salidas: { s: "ruta-1", e: "bosque-viral" }, casas: 4 },
   "ciudad-petri": { w: 50, h: 38, salidas: { o: "bosque-viral", n: "ruta-2" }, casas: 4 },
   "ciudad-cultivo": { w: 50, h: 38, salidas: { o: "ruta-3", e: "ruta-4" }, casas: 4, urbanos: ["v2_mercado", "v2_tienda_toldo", "v2_casona", "v2_nave_granate", "v2_choza_redonda", "v2_cafeteria", "v2_tienda_marron", "v2_torre_agua"] },
