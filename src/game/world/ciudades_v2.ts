@@ -6,6 +6,7 @@
 import { MAPS, casa, visitante, linkWarps } from "./maps";
 import { MapBuilder, SPRITE_DIMS, tileAt, type MapDef, type NpcDef } from "./builder";
 import PROPS2 from "../../../assets/atlas_v2/props_hd.json";
+import { ponerCaseta, enlazarCasetas, type Caseta, type Lado } from "./casetas";
 
 type Meta = { planta?: [number, number, number, string] };
 const P2 = PROPS2 as unknown as Record<string, Meta>;
@@ -104,16 +105,27 @@ function construir(id: string, c: Cfg): MapDef {
   const ultima = c.pueblo ? calle2 : calle3;
   const avenidaEO = c.pueblo ? calle1 : calle2;             // las salidas este y oeste van por esta calle
   // calles entre las dos calles laterales (sin tramos que acaben contra los árboles del borde)
-  for (const y of [calle1, calle2, calle3].filter((y) => y > 0)) b.fill(3, y, W - 6, 3, "p");
+  for (const y of [calle1, calle2, calle3].filter((y) => y > 0)) b.fill(4, y, W - 8, 3, "p");
   // avenida norte-sur: solo llega al borde si hay una salida por ese lado
   b.fill(cx, calle1, 3, ultima - calle1 + 3, "p");
-  b.fill(3, calle1, 2, ultima - calle1 + 3, "p").fill(W - 5, calle1, 2, ultima - calle1 + 3, "p");   // calles laterales
-  // salidas
+  b.fill(4, calle1, 2, ultima - calle1 + 3, "p").fill(W - 6, calle1, 2, ultima - calle1 + 3, "p");   // calles laterales
+  // salidas: a las rutas se sale por una caseta (el camino muere en su puerta); el resto, por el borde
   const sal = c.salidas;
-  if (sal.n) { b.fill(cx, 0, 3, calle1 + 3, "p"); b.warp({ x: cx, y: 0, w: 3, to: sal.n, tx: 0, ty: 0, dir: 1 }); }
+  const casetas: Caseta[] = [];
+  const conCaseta = (destino: string | undefined, lado: Lado) => !!destino && /^ruta-\d+$/.test(destino) && lado !== "s";
+  if (sal.n) {
+    if (conCaseta(sal.n, "n")) { b.fill(cx, calle1 - 1, 3, 4, "p"); casetas.push(ponerCaseta(b, sal.n, "n", cx + 1, calle1 - 1)); }
+    else { b.fill(cx, 0, 3, calle1 + 3, "p"); b.warp({ x: cx, y: 0, w: 3, to: sal.n, tx: 0, ty: 0, dir: 1 }); }
+  }
   if (sal.s) { b.fill(cx, ultima, 3, H - ultima, "p"); b.warp({ x: cx, y: H - 1, w: 3, to: sal.s, tx: 0, ty: 0, dir: 0 }); }
-  if (sal.o) { b.fill(0, avenidaEO, 3, 3, "p"); b.warp({ x: 0, y: avenidaEO, h: 3, to: sal.o, tx: 0, ty: 0, dir: 2 }); }
-  if (sal.e) { b.fill(W - 3, avenidaEO, 3, 3, "p"); b.warp({ x: W - 1, y: avenidaEO, h: 3, to: sal.e, tx: 0, ty: 0, dir: 3 }); }
+  if (sal.o) {
+    if (conCaseta(sal.o, "o")) casetas.push(ponerCaseta(b, sal.o, "o", 8, avenidaEO + 1));
+    else { b.fill(0, avenidaEO, 3, 3, "p"); b.warp({ x: 0, y: avenidaEO, h: 3, to: sal.o, tx: 0, ty: 0, dir: 2 }); }
+  }
+  if (sal.e) {
+    if (conCaseta(sal.e, "e")) casetas.push(ponerCaseta(b, sal.e, "e", W - 9, avenidaEO + 1));
+    else { b.fill(W - 3, avenidaEO, 3, 3, "p"); b.warp({ x: W - 1, y: avenidaEO, h: 3, to: sal.e, tx: 0, ty: 0, dir: 3 }); }
+  }
   // salidas a mapas interiores (el Túnel Endospórico): se conserva su llegada y se ajusta su vuelta
   for (const w of b.def.warps) {
     const t = MAPS[w.to];
@@ -129,7 +141,12 @@ function construir(id: string, c: Cfg): MapDef {
   const bandas: [number, number][] = [[calle1 - 1, B1], [calle2 - 1, B2]];
   if (!c.pueblo) bandas.push([calle3 - 1, 8]);
   for (const [base, alto] of bandas) {
-    solares.push({ x0: 6, x1: cx - 2, base, alto, x: 6 }, { x0: cx + 4, x1: W - 7, base, alto, x: cx + 4 });
+    // la planta de la caseta se deja libre: no se le pegan otros edificios
+    const caseta = (lado: Lado) => sal[lado] && /^ruta-\d+$/.test(sal[lado]!) && lado !== "s";
+    const norte = caseta("n") && base === calle1 - 1 ? 2 : 0;
+    const oeste = caseta("o") && base === avenidaEO - 1 ? 3 : 0, este = caseta("e") && base === avenidaEO - 1 ? 3 : 0;
+    solares.push({ x0: 7 + oeste, x1: cx - 2 - norte, base, alto, x: 7 + oeste },
+      { x0: cx + 4 + norte, x1: W - 8 - este, base, alto, x: cx + 4 + norte });
   }
   // puerto: la banda de abajo da al agua en lugar de a una calle
   if (c.puerto) {
@@ -238,10 +255,13 @@ function construir(id: string, c: Cfg): MapDef {
     (b.def.props ??= []).push({ sprite: "v2_barco", x: cx + 3, y: ultima + 3, w: 6, h: 5, door: 2 });
   }
   const def = b.done({ music: viejo.music, grass: viejo.grass, env: viejo.env });
+  (def as MapDef & { casetas?: Caseta[] }).casetas = casetas;
   // ---- 5) PNJ, carteles, objetos y disparadores de la V1
   const libre = (x: number, y: number) => x > 1 && y > 1 && x < W - 2 && y < H - 2 && ["camino", "hierba", "flores0", "flores1"].some((t) => tileAt(def, x, y).startsWith(t))
     && !def.npcs.some((n) => n.x === x && n.y === y) && !def.warps.some((w) => x >= w.x && x < w.x + (w.w ?? 1) && y >= w.y && y < w.y + (w.h ?? 1))
-    && !Object.values(puertas).some((p) => p.x === x && p.y + 1 === y) && !def.signs.some((s) => s.x === x && s.y === y);
+    && !Object.values(puertas).some((p) => p.x === x && p.y + 1 === y) && !def.signs.some((s) => s.x === x && s.y === y)
+    // delante de la puerta de cada caseta no se pone a nadie: ahí aparece el jugador al volver de la ruta
+    && !casetas.some((k) => (k.lado === "e" ? k.x - 1 : k.lado === "o" ? k.x + 1 : k.x) === x && (k.lado === "n" || k.lado === "s" ? k.y + 1 : k.y) === y);
   const cerca = (x0: number, y0: number, soloCamino = true): [number, number] => {
     for (let d = 0; d < 30; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
@@ -301,7 +321,10 @@ function construir(id: string, c: Cfg): MapDef {
     else {
       // cartel de la ciudad: junto a la primera salida; los demás, repartidos junto a la avenida
       const ruta = /^ruta (\d+)/i.exec(t);
-      const sal0 = (ruta && def.warps.find((w) => w.to === `ruta-${ruta[1]}`)) || def.warps.find((w) => MAPS[w.to]?.outdoor);
+      // el cartel de una ruta va junto a su salida: la caseta si la hay, si no el hueco del borde
+      const cas0 = ruta && casetas.find((k) => k.ruta === `ruta-${ruta[1]}`);
+      const sal0 = cas0 ? { x: cas0.x, y: cas0.y + 1, w: 1, h: 1 }
+        : (ruta && def.warps.find((w) => w.to === `ruta-${ruta[1]}`)) || def.warps.find((w) => MAPS[w.to]?.outdoor);
       const [ex, ey] = sal0 ? [sal0.x === 0 ? 3 : sal0.x === W - 1 ? W - 4 : sal0.x - 1, sal0.y === 0 ? 3 : sal0.y === H - 1 ? H - 4 : sal0.y - 1] : [cx - 1, avenidaEO - 1];
       pos = cercaHierba(def, ex, ey, libre);
     }
@@ -315,6 +338,9 @@ function construir(id: string, c: Cfg): MapDef {
   for (const t of viejo.triggers) {
     // disparadores en una salida (p. ej. no salir del pueblo sin Microo): en la salida nueva
     const w = viejo.warps.find((w) => MAPS[w.to]?.outdoor && Math.abs(w.y - t.y) <= 2 && Math.abs(w.x - t.x) <= 2);
+    // si esa salida ahora pasa por una caseta, el disparador va delante de su puerta
+    const cas = w && casetas.find((k) => k.ruta === w.to);
+    if (cas) { def.triggers.push({ ...t, x: cas.x, y: cas.y + 1, w: 1, h: 1 }); continue; }
     const s = w && def.warps.find((v) => v.to === w.to);
     if (s) def.triggers.push({ ...t, x: s.x, y: s.y === 0 ? 1 : s.y === H - 1 ? H - 2 : s.y, w: s.w ?? 1, h: s.h ?? 1 });
     else def.triggers.push({ ...t });
@@ -335,12 +361,12 @@ function cercaHierba(def: MapDef, x0: number, y0: number, libre: (x: number, y: 
 }
 
 const CIUDADES: Record<string, Cfg> = {
-  "pueblo-plaqueta": { w: 30, h: 24, pueblo: true, salidas: { n: "ruta-1" }, casas: 2, urbanos: ["v2_kiosco", "v2_tienda_toldo"], estanque: true },
+  "pueblo-plaqueta": { w: 40, h: 24, pueblo: true, salidas: { n: "ruta-1" }, casas: 2, urbanos: ["v2_kiosco", "v2_tienda_toldo"], estanque: true },
   "ciudad-viral": { w: 48, h: 38, salidas: { s: "ruta-1", e: "bosque-viral" }, casas: 4 },
   "ciudad-petri": { w: 50, h: 38, salidas: { o: "bosque-viral", n: "ruta-2" }, casas: 4 },
-  "ciudad-cultivo": { w: 50, h: 38, salidas: { s: "ruta-3", e: "ruta-4" }, casas: 4, urbanos: ["v2_mercado", "v2_tienda_toldo", "v2_casona", "v2_nave_granate", "v2_choza_redonda", "v2_cafeteria", "v2_tienda_marron", "v2_torre_agua"] },
+  "ciudad-cultivo": { w: 50, h: 38, salidas: { o: "ruta-3", e: "ruta-4" }, casas: 4, urbanos: ["v2_mercado", "v2_tienda_toldo", "v2_casona", "v2_nave_granate", "v2_choza_redonda", "v2_cafeteria", "v2_tienda_marron", "v2_torre_agua"] },
   "ciudad-gram": { w: 50, h: 38, salidas: { o: "tunel-endosporico", e: "ruta-5" }, casas: 4 },
-  "pueblo-levadura": { w: 32, h: 26, pueblo: true, banda1: 9, salidas: { o: "ruta-5", e: "ruta-6" }, casas: 2, estanque: true, urbanos: ["v2_casa_piedra", "v2_choza_redonda", "v2_torre_agua"] },
+  "pueblo-levadura": { w: 40, h: 26, pueblo: true, banda1: 9, salidas: { o: "ruta-5", e: "ruta-6" }, casas: 2, estanque: true, urbanos: ["v2_casa_piedra", "v2_choza_redonda", "v2_torre_agua"] },
   "ciudad-aerobia": { w: 52, h: 38, salidas: { o: "ruta-6", e: "ruta-7" }, casas: 4, urbanos: ["v2_teatro", "v2_cristalera", "v2_tienda_cian", "v2_bloque_azul", "v2_bloque_naranja", "v2_cafeteria", "v2_tienda_moderna", "v2_oficina"] },
   "ciudad-agar": { w: 52, h: 38, salidas: { o: "ruta-7", e: "ruta-8" }, casas: 4, sustitutos: { "reserva-entrada": "v2_casona" } },
   "parque-biotec": { w: 54, h: 38, salidas: { o: "ruta-8", e: "ruta-9" }, casas: 3, sustitutos: { "instituto-1": "v2_bloque_verde" },
@@ -355,6 +381,7 @@ export function aplicarCiudadesV2() {
     if (!MAPS[id]) continue;
     const nuevo = construir(id, c);
     MAPS[id] = nuevo;
+    enlazarCasetas(nuevo, (nuevo as MapDef & { casetas?: Caseta[] }).casetas ?? []);
     // las rutas que entran en la ciudad ya no conservan la coordenada (la planta es otra)
     for (const m of Object.values(MAPS)) for (const w of m.warps) if (w.to === id) delete w.keep;
   }

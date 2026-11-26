@@ -34,7 +34,9 @@ const path = require("path");
       await G((id) => { const g = window.micromon, m = micromonDebug.MAPS[g.state.map]; const w = m.warps.find((w) => w.to === id); micromonDebug.enterWorld(g, m.id, w.x, w.y - 1, 0); }, id);
       await page.waitForTimeout(400); await calma(); await press("down");
       const fuera = await G(() => [window.micromon.state.map, window.micromon.state.x, window.micromon.state.y]);
-      if (fuera[0] !== id || fuera[1] !== x || fuera[2] !== y + 1) fallos.push(`${id}: al salir de ${to} se aparece en ${fuera}`);
+      // en las casetas de ruta se entra por el costado, así que se sale al lado de la puerta, no debajo
+      const lado = to.startsWith("caseta-") && fuera[2] === y && Math.abs(fuera[1] - x) === 1;
+      if (fuera[0] !== id || (!lado && (fuera[1] !== x || fuera[2] !== y + 1))) fallos.push(`${id}: al salir de ${to} se aparece en ${fuera}`);
     }
   }
   console.log(JSON.stringify({ errors, fallos, puertas: n }));

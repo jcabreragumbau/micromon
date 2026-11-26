@@ -353,5 +353,15 @@ Roadmap: 7 fases (0–6). Cada fase termina en una puerta.
 - Louis se marcha andando hasta salir de cámara tras cada visita.
 - Corrillo del Instituto: con bata (npc03, npc04 y el becario original, fuera de `asignarAspectos`), visible hasta la Liga (antes desaparecía al vencer a Jaime en la planta 11) y disparador en toda la fila 9.
 
+### Lote: casetas de ruta (gates) y salidas de los pueblos
+- Dos sprites nuevos del tileset del usuario: `v2_gate_v` (se cruza de sur a norte) y `v2_gate_h` (de costado), en `tools/art/tileset_v2.py` (recorte por figura mayor y recorte en x para quitar trozos vecinos).
+- `src/game/world/casetas.ts`: interiores de caseta (recta horizontal, recta vertical y en L), colocación del edificio al final de la calle y reenlace pueblo ↔ caseta ↔ ruta. 14 casetas, una por salida de pueblo a una ruta.
+- La forma sale sola: recta si el jugador sigue en la misma dirección, en L si la ruta gira (Ciudad Petri sale al norte y la Ruta 2 empieza al oeste → caseta en L).
+- Las salidas al sur no llevan caseta: en este motor las puertas se cruzan subiendo, así que no se puede entrar andando hacia abajo (Ciudad Viral → Ruta 1 sigue siendo un camino abierto).
+- Ciudad Cultivo sale ahora al oeste a la Ruta 3 (antes al sur, y se llegaba al borde este de la ruta): así el sentido cuadra y la caseta es recta.
+- Pueblos sin salidas falsas: las calles dejan dos casillas de césped antes de los árboles y ya no mueren contra el borde; donde hay caseta, el asfalto acaba en su puerta. Pueblo Plaqueta 30→40 de ancho y Pueblo Levadura 32→40 para que quepa todo.
+- El cartel de cada ruta se pone junto a su caseta, y delante de su puerta no se coloca a nadie (ahí aparece el jugador al volver).
+- `tools/v2_check.ts` y `tools/playtest_v2.cjs` saben que en las casetas de costado se sale al lado de la puerta, no debajo.
+
 ## Siguiente tarea
 Pendiente del GDD: Modo Torneo y mochila bloqueada en Difícil, objetos equipados, variocolor y RandomLocke. Posibles mejoras: más diálogos y misiones secundarias, mejorar la calidad de los sprites (Microos diseñados por especie, retratos limpios, pasos), música y efectos.

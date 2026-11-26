@@ -169,13 +169,30 @@ EDIF2 = {
     # decoración grande
     "v2_parada": ("e86", "deco"), "v2_banderines": ("e97", "deco"), "v2_toldo_azul": ("e112", "deco"), "v2_toldo_rosa": ("e113", "deco"),
     "v2_barco": ("e103", "deco"), "v2_ferri": ("e105", "deco"), "v2_arco": ("e66", "deco"),
+    # casetas de ruta (gates): la vertical se cruza de sur a norte, la horizontal de oeste a este
+    "v2_gate_v": ("e4", "edificio"), "v2_gate_h": ("e5", "edificio"),
 }
+# recortes que arrastran trozos de sprites vecinos: se queda la figura mayor
+SOLO_FIGURA = {"v2_gate_h", "v2_gate_v"}
+# recortes extra (x0, x1 en píxeles nativos) para quitar trozos pegados al dibujo
+RECORTE_X = {"v2_gate_h": (0, 112)}
 # decoración pequeña de terreno2 (x, y, ancho, alto en px nativos); la farola es de la primera lámina
 DECO2 = {
     "jardinera": (51, 3207, 58, 56), "maceta_flores": (15, 3222, 19, 29), "arbusto": (46, 3290, 20, 15), "arbusto_flor": (94, 3320, 20, 17),
     "seto_largo": (0, 3413, 80, 25), "arbol_caduco": (7, 3608, 49, 57), "arbol_otono": (71, 3608, 49, 57), "arbol_rojo": (7, 3672, 49, 57),
     "farola": (112, 2063, 16, 43),
 }
+
+def figura_mayor(s):
+    """Deja solo el grupo de píxeles opacos mayor (los recortes del catálogo arrastran trozos vecinos)."""
+    from scipy.ndimage import label as _label
+    lab, n = _label(s[..., 3] > 0)
+    if n <= 1: return s
+    k = max(range(1, n + 1), key=lambda i: (lab == i).sum())
+    o = s.copy(); o[lab != k] = 0
+    ys, xs = np.where(o[..., 3] > 0)
+    return o[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
 
 def rellena_puerta(s):
     """Las puertas vienen huecas (en el juego original se animan aparte): se rellenan de oscuro."""
@@ -468,6 +485,8 @@ def main():
     for nombre, (cid, tipo) in EDIF2.items():
         d = cat[cid]
         spr = E2[d["y"]:d["y"] + d["h"], d["x"]:d["x"] + d["w"]].copy()
+        if nombre in SOLO_FIGURA: spr = figura_mayor(spr)
+        if nombre in RECORTE_X: spr = spr[:, RECORTE_X[nombre][0]:RECORTE_X[nombre][1]]
         if tipo == "casa":
             spr = rellena_puerta(spr)
             # solo son casas (se entra) las que tienen una puerta visible en el dibujo

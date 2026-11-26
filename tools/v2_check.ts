@@ -39,7 +39,9 @@ for (const m of CIUDADES) {
     const t = MAPS[w.to];
     if (!t || t.outdoor || w.x === 0 || w.y === 0 || w.x === m.w - 1 || w.y === m.h - 1) continue;
     const v = t.warps.find((u) => u.to === m.id);
-    if (!v || v.tx !== w.x || v.ty !== w.y + 1) errores.push(`${m.id}: la salida de ${w.to} no vuelve a su puerta (${v?.tx},${v?.ty} ≠ ${w.x},${w.y + 1})`);
+    // en las casetas de ruta se entra por el costado, así que se vuelve al lado de la puerta, no debajo
+    const lado = w.to.startsWith("caseta-") && Math.abs((v?.tx ?? 0) - w.x) === 1 && v?.ty === w.y;
+    if (!v || (!lado && (v.tx !== w.x || v.ty !== w.y + 1))) errores.push(`${m.id}: la salida de ${w.to} no vuelve a su puerta (${v?.tx},${v?.ty} ≠ ${w.x},${w.y + 1})`);
   }
 }
 console.log(`${CIUDADES.length} ciudades V2 · ${errores.length} errores`);
