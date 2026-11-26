@@ -114,7 +114,7 @@ function construir(id: string, c: Cfg): MapDef {
   const casetas: Caseta[] = [];
   const conCaseta = (destino: string | undefined, lado: Lado) => !!destino && /^ruta-\d+$/.test(destino) && lado !== "s";
   if (sal.n) {
-    if (conCaseta(sal.n, "n")) { b.fill(cx, 4, 3, calle1 - 1, "p"); casetas.push(ponerCaseta(b, sal.n, "n", cx + 1, 3)); }
+    if (conCaseta(sal.n, "n")) { b.fill(cx, 6, 3, calle1 - 3, "p"); casetas.push(ponerCaseta(b, sal.n, "n", cx + 1, 5)); }
     else { b.fill(cx, 0, 3, calle1 + 3, "p"); b.warp({ x: cx, y: 0, w: 3, to: sal.n, tx: 0, ty: 0, dir: 1 }); }
   }
   if (sal.s) { b.fill(cx, ultima, 3, H - ultima, "p"); b.warp({ x: cx, y: H - 1, w: 3, to: sal.s, tx: 0, ty: 0, dir: 0 }); }
