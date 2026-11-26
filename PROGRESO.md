@@ -362,6 +362,7 @@ Roadmap: 7 fases (0–6). Cada fase termina en una puerta.
 - Pueblos sin salidas falsas: las calles dejan dos casillas de césped antes de los árboles y ya no mueren contra el borde; donde hay caseta, el asfalto acaba en su puerta. Pueblo Plaqueta 30→40 de ancho y Pueblo Levadura 32→40 para que quepa todo.
 - El cartel de cada ruta se pone junto a su caseta, y delante de su puerta no se coloca a nadie (ahí aparece el jugador al volver).
 - `tools/v2_check.ts` y `tools/playtest_v2.cjs` saben que en las casetas de costado se sale al lado de la puerta, no debajo.
+- Las casetas van pegadas al borde del mapa, con la mitad del edificio fuera de cámara y árboles a los dos lados; la calle muere en su puerta. Ya no ocupan sitio en las bandas de edificios, así que los solares vuelven a su tamaño.
 
 ## Siguiente tarea
 Pendiente del GDD: Modo Torneo y mochila bloqueada en Difícil, objetos equipados, variocolor y RandomLocke. Posibles mejoras: más diálogos y misiones secundarias, mejorar la calidad de los sprites (Microos diseñados por especie, retratos limpios, pasos), música y efectos.

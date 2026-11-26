@@ -60,19 +60,23 @@ export function interior(id: string, nombre: string, forma: Forma): { def: MapDe
 /** Una caseta colocada en un pueblo: su ruta, el lado por el que se sale y la casilla de su puerta. */
 export interface Caseta { ruta: string; lado: Lado; x: number; y: number }
 
-/** Dibuja la caseta en el pueblo con la puerta en (dx, dy), al final de la calle, y reserva su planta. */
+/** Dibuja la caseta en el borde del pueblo, con la puerta en (dx, dy) al final de la calle: la mitad del edificio
+ *  queda fuera del mapa y a los lados se cierra con árboles, así que la salida se ve de lejos. */
 export function ponerCaseta(b: MapBuilder, ruta: string, lado: Lado, dx: number, dy: number): Caseta {
   const vertical = lado === "n" || lado === "s";
   const sprite = vertical ? "v2_gate_v" : "v2_gate_h";
   const [w, h] = vertical ? [6, 8] : [7, 7];
   const col = vertical ? 2 : lado === "e" ? 0 : w - 1;          // la puerta mira a la calle
   const x = dx - col, y = dy - h + 1;
-  b.fill(x, y, w, h, "@bloque");
-  // en las casetas de costado la puerta va en el centro de la avenida: la fila de abajo deja de ser calle para
-  // que el asfalto no siga hasta los árboles (y no parezca que hay otra salida)
-  if (!vertical) for (let i = 0; i < w; i++) if (b.def.grid[dy + 1]?.[x + i] === "p") b.set(x + i, dy + 1, ".");
-  b.set(dx, dy, "@puerta_hd");
+  // primero los árboles de los lados (la caseta cierra el paso y lo que se ve a su alrededor es bosque); los
+  // rectángulos de árboles van en casillas pares, así que se empieza por debajo de la puerta para no taparla
+  const par = (v: number) => v + (v % 2);
+  if (vertical) { b.trees(x - 2, 0, 2, dy + 1); b.trees(x + w, 0, 2, dy + 1); }
+  else { b.trees(Math.max(0, x), par(dy + 1), w, 2); b.trees(Math.max(0, x), y - 2, w, 2); }
+  // después la planta: así el edificio gana a cualquier árbol que haya caído encima
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) b.set(i, j, "@bloque");
   (b.def.props ??= []).push({ sprite, x, y, w, h, door: col });
+  b.set(dx, dy, "@puerta_hd");
   if (vertical) (b.def.doors ??= []).push({ x: dx, y: dy, to: `caseta-${ruta}-${b.def.id}` });
   b.warp({ x: dx, y: dy, to: `caseta-${ruta}-${b.def.id}`, tx: 0, ty: 0, dir: vertical ? 1 : lado === "e" ? 3 : 2 });
   return { ruta, lado, x: dx, y: dy };
